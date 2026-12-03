@@ -92,9 +92,9 @@ def parse_kv_args(text: str) -> dict:
             elif k in ("sources", "src"):
                 parsed["sources"] = [x.strip() for x in v.split(",") if x.strip()]
             elif k in ("remote_only", "remote"):
-                parsed["remote_only"] = v.lower() in ("1", "true", "yes", "y", "да")
+                parsed["remote_only"] = v.lower() in ("1", "true", "yes", "y")
             elif k in ("only_new", "new"):
-                parsed["only_new"] = v.lower() in ("1", "true", "yes", "y", "да")
+                parsed["only_new"] = v.lower() in ("1", "true", "yes", "y")
         else:
             free_words.append(tok)
 
@@ -107,7 +107,7 @@ def parse_kv_args(text: str) -> dict:
 
 def _parse_list_input(text: str) -> List[str]:
     cleaned = text.strip()
-    if cleaned.lower() in ("-", "clear", "none", "пусто", "очистить", "удалить"):
+    if cleaned.lower() in ("-", "clear", "none", "empty"):
         return []
     parts = re.split(r"[,\n;]+", cleaned)
     return [p.strip() for p in parts if p.strip()]
@@ -115,7 +115,7 @@ def _parse_list_input(text: str) -> List[str]:
 
 def _sanitize_preset_name(raw: str) -> str:
     name = re.sub(r"\s+", "_", raw.strip().lower())
-    name = re.sub(r"[^a-z0-9а-яё_-]", "", name)
+    name = re.sub(r"[^a-z0-9_-]", "", name)
     return name[:32]
 
 
@@ -134,13 +134,13 @@ def build_presets_keyboard() -> InlineKeyboardMarkup:
                     text=f"🚀 {name}", callback_data=f"run_preset:{name}"
                 ),
                 InlineKeyboardButton(
-                    text="✏️ Настроить", callback_data=f"ed:{name}"
+                    text="✏️ Edit", callback_data=f"ed:{name}"
                 ),
             ]
         )
     buttons.append(
         [
-            InlineKeyboardButton(text="➕ Новый пресет", callback_data="ed_new"),
+            InlineKeyboardButton(text="➕ New preset", callback_data="ed_new"),
             InlineKeyboardButton(text="📥 config.yaml", callback_data="cfg_export"),
         ]
     )
@@ -151,11 +151,11 @@ def render_presets_overview() -> Tuple[str, InlineKeyboardMarkup]:
     presets = cfg.get_presets()
     if not presets:
         return (
-            "🎛 <b>Пресеты не найдены.</b>\nСоздайте новый кнопкой ниже или через <code>/set_preset</code>.",
+            "🎛 <b>No presets found.</b>\nCreate one using the button below or via <code>/set_preset</code>.",
             build_presets_keyboard(),
         )
 
-    lines = ["🎛 <b>Доступные пресеты поиска:</b>\n"]
+    lines = ["🎛 <b>Available search presets:</b>\n"]
     for name, p in presets.items():
         lines.append(
             f"🔹 <b>{esc(name)}</b>\n"
@@ -163,24 +163,24 @@ def render_presets_overview() -> Tuple[str, InlineKeyboardMarkup]:
             f"   • exclude: <code>{esc(', '.join(p.exclude) or 'NONE')}</code>\n"
             f"   • locations: <code>{esc(', '.join(p.locations) or 'WORLDWIDE')}</code>\n"
             f"   • sources: <code>{len(p.sources)}/{len(DEFAULT_SOURCES)}</code> | "
-            f"remote: <code>{'да' if p.remote_only else 'нет'}</code> | "
-            f"new: <code>{'да' if p.only_new else 'нет'}</code>"
+            f"remote: <code>{'yes' if p.remote_only else 'no'}</code> | "
+            f"new: <code>{'yes' if p.only_new else 'no'}</code>"
         )
-    lines.append("\nНажмите 🚀 для запуска или ✏️ для настройки:")
+    lines.append("\nClick 🚀 to run or ✏️ to edit:")
     return "\n".join(lines), build_presets_keyboard()
 
 
 def render_preset_editor(preset: SearchPreset) -> Tuple[str, InlineKeyboardMarkup]:
     name = preset.name
     text = (
-        f"⚙️ <b>Редактор пресета: {esc(name)}</b>\n\n"
-        f"🔑 <b>Ключевые слова:</b>\n<code>{esc(', '.join(preset.keywords) or 'любые (без фильтра)')}</code>\n\n"
-        f"🚫 <b>Стоп-слова:</b>\n<code>{esc(', '.join(preset.exclude) or 'нет')}</code>\n\n"
-        f"📍 <b>Локации:</b>\n<code>{esc(', '.join(preset.locations) or 'весь мир')}</code>\n\n"
-        f"🌐 <b>Источники ({len(preset.sources)}/{len(DEFAULT_SOURCES)}):</b>\n"
-        f"<code>{esc(', '.join(preset.sources) or 'не выбраны')}</code>\n\n"
-        f"🌍 <b>Только remote:</b> <code>{'Да' if preset.remote_only else 'Нет'}</code>\n"
-        f"🆕 <b>Только новые:</b> <code>{'Да' if preset.only_new else 'Нет'}</code>"
+        f"⚙️ <b>Preset Editor: {esc(name)}</b>\n\n"
+        f"🔑 <b>Keywords:</b>\n<code>{esc(', '.join(preset.keywords) or 'any (no filter)')}</code>\n\n"
+        f"🚫 <b>Exclude words:</b>\n<code>{esc(', '.join(preset.exclude) or 'none')}</code>\n\n"
+        f"📍 <b>Locations:</b>\n<code>{esc(', '.join(preset.locations) or 'worldwide')}</code>\n\n"
+        f"🌐 <b>Sources ({len(preset.sources)}/{len(DEFAULT_SOURCES)}):</b>\n"
+        f"<code>{esc(', '.join(preset.sources) or 'none selected')}</code>\n\n"
+        f"🌍 <b>Remote only:</b> <code>{'Yes' if preset.remote_only else 'No'}</code>\n"
+        f"🆕 <b>Only new:</b> <code>{'Yes' if preset.only_new else 'No'}</code>"
     )
     kb = InlineKeyboardMarkup(
         [
@@ -191,7 +191,7 @@ def render_preset_editor(preset: SearchPreset) -> Tuple[str, InlineKeyboardMarku
             [
                 InlineKeyboardButton(text="📍 Locations", callback_data=f"ef:loc:{name}"),
                 InlineKeyboardButton(
-                    text=f"🌐 Источники ({len(preset.sources)})",
+                    text=f"🌐 Sources ({len(preset.sources)})",
                     callback_data=f"es:{name}",
                 ),
             ],
@@ -206,12 +206,12 @@ def render_preset_editor(preset: SearchPreset) -> Tuple[str, InlineKeyboardMarku
                 ),
             ],
             [
-                InlineKeyboardButton(text="🚀 Запустить", callback_data=f"run_preset:{name}"),
-                InlineKeyboardButton(text="📋 Дублировать", callback_data=f"ec:{name}"),
+                InlineKeyboardButton(text="🚀 Run", callback_data=f"run_preset:{name}"),
+                InlineKeyboardButton(text="📋 Duplicate", callback_data=f"ec:{name}"),
             ],
             [
-                InlineKeyboardButton(text="🗑 Удалить", callback_data=f"ed_del:{name}"),
-                InlineKeyboardButton(text="⬅️ К пресетам", callback_data="ed_back"),
+                InlineKeyboardButton(text="🗑 Delete", callback_data=f"ed_del:{name}"),
+                InlineKeyboardButton(text="⬅️ Back to presets", callback_data="ed_back"),
             ],
         ]
     )
@@ -222,9 +222,9 @@ def render_sources_editor(preset: SearchPreset) -> Tuple[str, InlineKeyboardMark
     name = preset.name
     active = {s.lower() for s in preset.sources}
     text = (
-        f"🌐 <b>Источники для пресета: {esc(name)}</b>\n\n"
-        f"Включено: <b>{len(active)}</b> из <b>{len(DEFAULT_SOURCES)}</b>.\n"
-        f"Нажимайте на кнопки, чтобы включать или отключать источники:"
+        f"🌐 <b>Sources for preset: {esc(name)}</b>\n\n"
+        f"Enabled: <b>{len(active)}</b> of <b>{len(DEFAULT_SOURCES)}</b>.\n"
+        f"Click buttons below to toggle sources:"
     )
     rows = []
     row = []
@@ -243,11 +243,11 @@ def render_sources_editor(preset: SearchPreset) -> Tuple[str, InlineKeyboardMark
 
     rows.append(
         [
-            InlineKeyboardButton(text="✅ Включить все", callback_data=f"es_all:{name}"),
-            InlineKeyboardButton(text="🏢 Только корп/ATS", callback_data=f"es_ats:{name}"),
+            InlineKeyboardButton(text="✅ Enable all", callback_data=f"es_all:{name}"),
+            InlineKeyboardButton(text="🏢 Corp/ATS only", callback_data=f"es_ats:{name}"),
         ]
     )
-    rows.append([InlineKeyboardButton(text="⬅️ Назад к пресету", callback_data=f"ed:{name}")])
+    rows.append([InlineKeyboardButton(text="⬅️ Back to preset", callback_data=f"ed:{name}")])
     return text, InlineKeyboardMarkup(rows)
 
 
@@ -268,12 +268,12 @@ async def _safe_edit(query, text: str, reply_markup: InlineKeyboardMarkup) -> No
 
 async def execute_search_and_reply(target_message, preset: SearchPreset) -> None:
     status_msg = await target_message.reply_text(
-        f"⏳ Собираю вакансии по пресету <b>{esc(preset.name)}</b>...\n"
-        f"• Ключевые слова: <code>{esc(', '.join(preset.keywords) or 'все')}</code>\n"
-        f"• Стоп-слова: <code>{esc(', '.join(preset.exclude) or 'нет')}</code>\n"
-        f"• Локации: <code>{esc(', '.join(preset.locations) or 'весь мир')}</code>\n"
-        f"• Только remote: <code>{'да' if preset.remote_only else 'нет'}</code> | "
-        f"Только новые: <code>{'да' if preset.only_new else 'нет'}</code>",
+        f"⏳ Fetching jobs for preset <b>{esc(preset.name)}</b>...\n"
+        f"• Keywords: <code>{esc(', '.join(preset.keywords) or 'any')}</code>\n"
+        f"• Exclude: <code>{esc(', '.join(preset.exclude) or 'none')}</code>\n"
+        f"• Locations: <code>{esc(', '.join(preset.locations) or 'worldwide')}</code>\n"
+        f"• Remote only: <code>{'yes' if preset.remote_only else 'no'}</code> | "
+        f"Only new: <code>{'yes' if preset.only_new else 'no'}</code>",
         parse_mode=ParseMode.HTML,
     )
 
@@ -295,15 +295,15 @@ async def execute_search_and_reply(target_message, preset: SearchPreset) -> None
                 breakdown_lines.append(f"• <b>{esc(src)}</b>: {m_cnt}/{r_cnt}")
 
         summary_text = (
-            f"✅ <b>Поиск завершён: {esc(preset.name)}</b>\n"
-            f"📊 Проверено: <b>{total_scanned}</b> | Подошло: <b>{len(matched_jobs)}</b> | "
-            f"Новых: <b>{new_count}</b> | В JSON: <b>{len(final_jobs)}</b>\n\n"
-            f"🌐 <b>По источникам (подошло/проверено):</b>\n"
-            + ("\n".join(breakdown_lines) if breakdown_lines else "• нет данных")
+            f"✅ <b>Search complete: {esc(preset.name)}</b>\n"
+            f"📊 Scanned: <b>{total_scanned}</b> | Matched: <b>{len(matched_jobs)}</b> | "
+            f"New: <b>{new_count}</b> | In JSON: <b>{len(final_jobs)}</b>\n\n"
+            f"🌐 <b>By source (matched/scanned):</b>\n"
+            + ("\n".join(breakdown_lines) if breakdown_lines else "• no data")
         )
 
         if final_jobs:
-            header = "\n\n🔥 <b>Первые вакансии:</b>\n"
+            header = "\n\n🔥 <b>Top matches:</b>\n"
             if len(summary_text) + len(header) <= 1000:
                 summary_text += header
                 for idx, j in enumerate(final_jobs[:5], 1):
@@ -348,9 +348,9 @@ async def execute_search_and_reply(target_message, preset: SearchPreset) -> None
             logger.warning(f"HTML reply_document failed ({send_err}), retrying plain text caption")
             file_obj.seek(0)
             plain_caption = (
-                f"Поиск завершён: {preset.name}\n"
-                f"Проверено: {total_scanned} | Подошло: {len(matched_jobs)} | "
-                f"Новых: {new_count} | В JSON: {len(final_jobs)}"
+                f"Search complete: {preset.name}\n"
+                f"Scanned: {total_scanned} | Matched: {len(matched_jobs)} | "
+                f"New: {new_count} | In JSON: {len(final_jobs)}"
             )
             await target_message.reply_document(
                 document=file_obj,
@@ -359,7 +359,7 @@ async def execute_search_and_reply(target_message, preset: SearchPreset) -> None
             )
     except Exception as e:
         logger.exception("Search execution failed")
-        await target_message.reply_text(f"❌ Ошибка при выполнении поиска: {e}")
+        await target_message.reply_text(f"❌ Error running search: {e}")
     finally:
         try:
             await status_msg.delete()
@@ -370,7 +370,7 @@ async def execute_search_and_reply(target_message, preset: SearchPreset) -> None
 async def send_config_yaml(target_message) -> None:
     raw = cfg.read_raw_yaml()
     if not raw:
-        await target_message.reply_text("❌ Файл config.yaml пока не создан.")
+        await target_message.reply_text("❌ config.yaml does not exist yet.")
         return
     file_obj = io.BytesIO(raw.encode("utf-8"))
     file_obj.name = "config.yaml"
@@ -378,10 +378,10 @@ async def send_config_yaml(target_message) -> None:
         document=file_obj,
         filename="config.yaml",
         caption=(
-            "📄 <b>Текущий config.yaml</b>\n\n"
-            "Отредактируйте файл в любом редакторе и просто <b>отправьте его обратно в этот чат</b> — "
-            "бот проверит синтаксис, сохранит бэкап (<code>config.yaml.bak</code>) и применит настройки.\n"
-            "Если что-то пойдёт не так: /restore_config"
+            "📄 <b>Current config.yaml</b>\n\n"
+            "Edit this file in any editor and simply <b>send it back to this chat</b> — "
+            "the bot will validate the YAML, save a backup (<code>config.yaml.bak</code>), and apply your changes.\n"
+            "If anything goes wrong: /restore_config"
         ),
         parse_mode=ParseMode.HTML,
     )
@@ -394,31 +394,31 @@ async def send_config_yaml(target_message) -> None:
 
 async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not is_authorized(update.effective_user.id):
-        await update.message.reply_text("⛔ Доступ ограничен.")
+        await update.message.reply_text("⛔ Access denied.")
         return
     context.user_data.pop("pending_edit", None)
 
     text = (
         "👋 <b>Global Job Hunter Bot</b>\n"
-        "Агрегатор вакансий (Workday, Microsoft, Amazon, Greenhouse, Lever, SmartRecruiters, Ashby, Startup.jobs, Remotive, Arbeitnow, RemoteOK, Himalayas).\n\n"
-        "<b>Запуск и настройка пресетов:</b>\n"
-        "• /presets — список пресетов с кнопками 🚀 запуска и ✏️ настройки\n"
-        "• <code>/edit [имя_пресета]</code> — открыть интерактивный редактор пресета\n"
-        "• <code>/run [имя_пресета]</code> — запуск поиска по пресету\n"
-        "• <code>/search keywords=\"python, data\" locations=\"prague, brno, remote\"</code> — разовый поиск\n\n"
-        "<b>Конфиг файлом (массовые правки):</b>\n"
-        "• /export_config — скачать <code>config.yaml</code> (отправьте отредактированный файл обратно в чат, чтобы применить)\n"
-        "• /restore_config — откатить <code>config.yaml</code> из последнего бэкапа\n\n"
-        "<b>Текстовое управление пресетами (как раньше):</b>\n"
+        "Personal job aggregator (Workday, Microsoft, Amazon, Greenhouse, Lever, SmartRecruiters, Ashby, Startup.jobs, Remotive, Arbeitnow, RemoteOK, Himalayas).\n\n"
+        "<b>Search & Preset Editor:</b>\n"
+        "• /presets — list presets with 🚀 Run and ✏️ Edit buttons\n"
+        "• <code>/edit [preset_name]</code> — open interactive preset editor\n"
+        "• <code>/run [preset_name]</code> — run search by preset\n"
+        "• <code>/search keywords=\"python, data\" locations=\"prague, brno, remote\"</code> — ad-hoc search\n\n"
+        "<b>File-based Config (bulk edits):</b>\n"
+        "• /export_config — download <code>config.yaml</code> (upload an edited file back to apply)\n"
+        "• /restore_config — roll back <code>config.yaml</code> from the latest backup\n\n"
+        "<b>CLI-style Preset Commands:</b>\n"
         "• <code>/set_preset my_role keywords=\"golang, rust\" exclude=\"intern\" locations=\"prague, remote\" only_new=true</code>\n"
-        "• <code>/del_preset my_role</code> — удалить пресет\n\n"
-        "<b>Управление компаниями:</b>\n"
-        "• /companies — показать все отслеживаемые компании\n"
+        "• <code>/del_preset my_role</code> — delete preset\n\n"
+        "<b>Company Boards:</b>\n"
+        "• /companies — show tracked companies\n"
         "• <code>/add_company workday https://redhat.wd5.myworkdayjobs.com/en-US/Jobs Red Hat</code>\n"
         "• <code>/add_company greenhouse purestorage</code> | <code>ashby apify</code> | <code>smartrecruiters BoschGroup</code>\n"
-        "• <code>/remove_company workday Red Hat</code> — удалить компанию\n\n"
-        "<b>Прочее:</b>\n"
-        "• /clear_seen — сбросить базу просмотренных вакансий | /cancel — отменить ввод | /id — ваш ID"
+        "• <code>/remove_company workday Red Hat</code> — remove company\n\n"
+        "<b>Other:</b>\n"
+        "• /clear_seen — clear seen jobs history | /cancel — cancel input | /id — show your Telegram ID"
     )
     await update.message.reply_text(
         text, parse_mode=ParseMode.HTML, reply_markup=build_presets_keyboard()
@@ -427,7 +427,7 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 async def cmd_id(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text(
-        f"Ваш Telegram User ID: <code>{update.effective_user.id}</code>",
+        f"Your Telegram User ID: <code>{update.effective_user.id}</code>",
         parse_mode=ParseMode.HTML,
     )
 
@@ -436,9 +436,9 @@ async def cmd_cancel(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
     if not is_authorized(update.effective_user.id):
         return
     if context.user_data.pop("pending_edit", None):
-        await update.message.reply_text("❌ Редактирование отменено.")
+        await update.message.reply_text("❌ Editing cancelled.")
     else:
-        await update.message.reply_text("Нет активного редактирования.")
+        await update.message.reply_text("No active editing session.")
 
 
 async def cmd_presets(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -462,7 +462,7 @@ async def cmd_edit(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     preset = cfg.get_preset(preset_name)
     if not preset:
         await update.message.reply_text(
-            f"❌ Пресет <code>{esc(preset_name)}</code> не найден. Посмотрите /presets",
+            f"❌ Preset <code>{esc(preset_name)}</code> not found. Check /presets",
             parse_mode=ParseMode.HTML,
         )
         return
@@ -496,7 +496,7 @@ async def cmd_run(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     preset = cfg.get_preset(preset_name)
     if not preset:
         await update.message.reply_text(
-            f"❌ Пресет <code>{esc(preset_name)}</code> не найден. Посмотрите доступные через /presets",
+            f"❌ Preset <code>{esc(preset_name)}</code> not found. See available presets with /presets",
             parse_mode=ParseMode.HTML,
         )
         return
@@ -510,9 +510,9 @@ async def cmd_search(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
     parts = (update.message.text or "").split(maxsplit=1)
     if len(parts) < 2:
         await update.message.reply_text(
-            "Использование:\n"
+            "Usage:\n"
             "<code>/search keywords=\"python, backend\" exclude=\"senior\" locations=\"remote, europe\" remote_only=true</code>\n"
-            "Или просто: <code>/search devops, kubernetes</code>",
+            "Or simply: <code>/search devops, kubernetes</code>",
             parse_mode=ParseMode.HTML,
         )
         return
@@ -538,9 +538,9 @@ async def cmd_set_preset(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     parts = (update.message.text or "").split(maxsplit=2)
     if len(parts) < 3:
         await update.message.reply_text(
-            "Использование:\n"
-            "<code>/set_preset имя_пресета keywords=\"...\" exclude=\"...\" locations=\"...\" remote_only=true only_new=false</code>\n"
-            "Или используйте удобный редактор: /presets",
+            "Usage:\n"
+            "<code>/set_preset preset_name keywords=\"...\" exclude=\"...\" locations=\"...\" remote_only=true only_new=false</code>\n"
+            "Or use the interactive editor: /presets",
             parse_mode=ParseMode.HTML,
         )
         return
@@ -561,7 +561,7 @@ async def cmd_set_preset(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     cfg.save_preset(preset)
     text, kb = render_preset_editor(preset)
     await update.message.reply_text(
-        f"✅ Пресет <b>{esc(name)}</b> сохранён!\n\n{text}",
+        f"✅ Preset <b>{esc(name)}</b> saved!\n\n{text}",
         parse_mode=ParseMode.HTML,
         reply_markup=kb,
     )
@@ -573,18 +573,18 @@ async def cmd_del_preset(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     parts = (update.message.text or "").split(maxsplit=1)
     if len(parts) < 2:
         await update.message.reply_text(
-            "Укажите имя пресета: <code>/del_preset имя</code>",
+            "Specify preset name: <code>/del_preset name</code>",
             parse_mode=ParseMode.HTML,
         )
         return
     name = parts[1].strip()
     if cfg.delete_preset(name):
         await update.message.reply_text(
-            f"🗑 Пресет <b>{esc(name)}</b> удалён.", parse_mode=ParseMode.HTML
+            f"🗑 Preset <b>{esc(name)}</b> deleted.", parse_mode=ParseMode.HTML
         )
     else:
         await update.message.reply_text(
-            f"❌ Пресет <b>{esc(name)}</b> не найден.", parse_mode=ParseMode.HTML
+            f"❌ Preset <b>{esc(name)}</b> not found.", parse_mode=ParseMode.HTML
         )
 
 
@@ -603,20 +603,20 @@ async def cmd_companies(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         for c in wd
     ]
     text = (
-        f"🏢 <b>Отслеживаемые компании в конфиге:</b>\n\n"
+        f"🏢 <b>Tracked companies in config:</b>\n\n"
         f"🟠 <b>Workday ({len(wd)}):</b>\n"
-        f"<code>{', '.join(wd_names) or 'пусто'}</code>\n\n"
+        f"<code>{', '.join(wd_names) or 'empty'}</code>\n\n"
         f"🟢 <b>Greenhouse ({len(gh)}):</b>\n"
-        f"<code>{esc(', '.join(gh)) or 'пусто'}</code>\n\n"
+        f"<code>{esc(', '.join(gh)) or 'empty'}</code>\n\n"
         f"🔵 <b>Lever ({len(lv)}):</b>\n"
-        f"<code>{esc(', '.join(lv)) or 'пусто'}</code>\n\n"
+        f"<code>{esc(', '.join(lv)) or 'empty'}</code>\n\n"
         f"🟣 <b>SmartRecruiters ({len(sr)}):</b>\n"
-        f"<code>{esc(', '.join(sr)) or 'пусто'}</code>\n\n"
+        f"<code>{esc(', '.join(sr)) or 'empty'}</code>\n\n"
         f"⚪ <b>Ashby ({len(ab)}):</b>\n"
-        f"<code>{esc(', '.join(ab)) or 'пусто'}</code>\n\n"
-        f"➕ Workday: <code>/add_company workday https://host.wd5.myworkdayjobs.com/Site [Имя]</code>\n"
-        f"➕ Другие: <code>/add_company greenhouse|lever|smartrecruiters|ashby slug</code>\n"
-        f"➖ Удалить: <code>/remove_company workday|greenhouse|... имя_или_slug</code>"
+        f"<code>{esc(', '.join(ab)) or 'empty'}</code>\n\n"
+        f"➕ Workday: <code>/add_company workday https://host.wd5.myworkdayjobs.com/Site [Name]</code>\n"
+        f"➕ Others: <code>/add_company greenhouse|lever|smartrecruiters|ashby slug</code>\n"
+        f"➖ Remove: <code>/remove_company workday|greenhouse|... name_or_slug</code>"
     )
     await update.message.reply_text(text, parse_mode=ParseMode.HTML)
 
@@ -627,7 +627,7 @@ async def cmd_add_company(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     parts = (update.message.text or "").split(maxsplit=3)
     if len(parts) < 3:
         await update.message.reply_text(
-            "Использование:\n"
+            "Usage:\n"
             "• <code>/add_company workday https://redhat.wd5.myworkdayjobs.com/en-US/Jobs Red Hat</code>\n"
             "• <code>/add_company greenhouse purestorage</code>\n"
             "• <code>/add_company smartrecruiters BoschGroup</code>\n"
@@ -644,13 +644,13 @@ async def cmd_add_company(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         parsed = parse_workday_url(target, custom_name=custom_name)
         if not parsed:
             await update.message.reply_text(
-                "⚠️ Некорректная ссылка Workday. Пример:\n"
+                "⚠️ Invalid Workday URL. Example:\n"
                 "<code>/add_company workday https://redhat.wd5.myworkdayjobs.com/en-US/Jobs Red Hat</code>",
                 parse_mode=ParseMode.HTML,
             )
             return
         checking = await update.message.reply_text(
-            f"⏳ Проверяю Workday CXS API для <code>{esc(parsed['host'])}</code>...",
+            f"⏳ Checking Workday CXS API for <code>{esc(parsed['host'])}</code>...",
             parse_mode=ParseMode.HTML,
         )
         ok_api, resolved, total, info = await validate_workday_board(parsed)
@@ -661,7 +661,7 @@ async def cmd_add_company(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         ok_save, msg = cfg.add_workday_company(resolved)
         await update.message.reply_text(
             f"{'✅' if ok_save else '⚠️'} {esc(msg)}\n"
-            f"🔎 Проверка API: <b>{total}</b> открытых вакансий на борде.",
+            f"🔎 API check: <b>{total}</b> open jobs on board.",
             parse_mode=ParseMode.HTML,
         )
         return
@@ -680,7 +680,7 @@ async def cmd_remove_company(
     parts = (update.message.text or "").split(maxsplit=2)
     if len(parts) < 3:
         await update.message.reply_text(
-            "Использование:\n"
+            "Usage:\n"
             "• <code>/remove_company workday Red Hat</code>\n"
             "• <code>/remove_company greenhouse stripe</code>",
             parse_mode=ParseMode.HTML,
@@ -697,7 +697,7 @@ async def cmd_clear_seen(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         return
     count = cfg.clear_seen()
     await update.message.reply_text(
-        f"🧹 Очищено <b>{count}</b> записей из истории просмотренных вакансий.",
+        f"🧹 Cleared <b>{count}</b> seen job records.",
         parse_mode=ParseMode.HTML,
     )
 
@@ -710,7 +710,7 @@ async def cmd_clear_seen(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     query = update.callback_query
     if not is_authorized(query.from_user.id):
-        await query.answer("Нет доступа", show_alert=True)
+        await query.answer("Access denied", show_alert=True)
         return
 
     data = query.data or ""
@@ -720,15 +720,15 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         preset_name = data.split(":", 1)[1]
         preset = cfg.get_preset(preset_name)
         if not preset:
-            await query.answer(f"Пресет {preset_name} не найден", show_alert=True)
+            await query.answer(f"Preset {preset_name} not found", show_alert=True)
             return
-        await query.answer(f"Запускаю {preset_name}...")
+        await query.answer(f"Running {preset_name}...")
         await execute_search_and_reply(query.message, preset)
         return
 
     # 2. Export config.yaml button
     if data == "cfg_export":
-        await query.answer("Отправляю config.yaml...")
+        await query.answer("Sending config.yaml...")
         await send_config_yaml(query.message)
         return
 
@@ -743,7 +743,7 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     # 4. Cancel pending text input
     if data == "ed_cancel":
         pending = context.user_data.pop("pending_edit", None)
-        await query.answer("Отменено")
+        await query.answer("Cancelled")
         preset_name = pending.get("preset") if isinstance(pending, dict) else None
         preset = cfg.get_preset(preset_name) if preset_name else None
         if preset:
@@ -760,7 +760,7 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         name = data.split(":", 1)[1]
         preset = cfg.get_preset(name)
         if not preset:
-            await query.answer("Пресет не найден", show_alert=True)
+            await query.answer("Preset not found", show_alert=True)
             return
         await query.answer()
         text, kb = render_preset_editor(preset)
@@ -772,11 +772,11 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         context.user_data["pending_edit"] = {"action": "new_preset"}
         await query.answer()
         await query.message.reply_text(
-            "➕ <b>Создание нового пресета</b>\n\n"
-            "Отправьте короткое имя для нового пресета (латиницей/цифрами, например: <code>qa_prague</code> или <code>ai_remote</code>):",
+            "➕ <b>Create New Preset</b>\n\n"
+            "Send a short name for the new preset (letters/digits/underscores, e.g. <code>qa_prague</code> or <code>ai_remote</code>):",
             parse_mode=ParseMode.HTML,
             reply_markup=InlineKeyboardMarkup(
-                [[InlineKeyboardButton(text="❌ Отмена", callback_data="ed_cancel")]]
+                [[InlineKeyboardButton(text="❌ Cancel", callback_data="ed_cancel")]]
             ),
         )
         return
@@ -785,16 +785,16 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     if data.startswith("ec:"):
         src_name = data.split(":", 1)[1]
         if not cfg.get_preset(src_name):
-            await query.answer("Пресет не найден", show_alert=True)
+            await query.answer("Preset not found", show_alert=True)
             return
         context.user_data["pending_edit"] = {"action": "clone_preset", "preset": src_name}
         await query.answer()
         await query.message.reply_text(
-            f"📋 <b>Дублирование пресета {esc(src_name)}</b>\n\n"
-            f"Отправьте имя для копии (например: <code>{esc(src_name)}_v2</code>):",
+            f"📋 <b>Duplicate preset {esc(src_name)}</b>\n\n"
+            f"Send a name for the copy (e.g. <code>{esc(src_name)}_v2</code>):",
             parse_mode=ParseMode.HTML,
             reply_markup=InlineKeyboardMarkup(
-                [[InlineKeyboardButton(text="❌ Отмена", callback_data="ed_cancel")]]
+                [[InlineKeyboardButton(text="❌ Cancel", callback_data="ed_cancel")]]
             ),
         )
         return
@@ -804,12 +804,12 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         _, field, name = data.split(":", 2)
         preset = cfg.get_preset(name)
         if not preset:
-            await query.answer("Пресет не найден", show_alert=True)
+            await query.answer("Preset not found", show_alert=True)
             return
         labels = {
-            "kw": ("🔑 Ключевые слова", preset.keywords, "python, backend, data"),
-            "ex": ("🚫 Стоп-слова", preset.exclude, "intern, junior, working student"),
-            "loc": ("📍 Локации", preset.locations, "prague, brno, czech, remote"),
+            "kw": ("🔑 Keywords", preset.keywords, "python, backend, data"),
+            "ex": ("🚫 Exclude words", preset.exclude, "intern, junior, working student"),
+            "loc": ("📍 Locations", preset.locations, "prague, brno, czech, remote"),
         }
         title, current, example = labels[field]
         context.user_data["pending_edit"] = {
@@ -819,13 +819,13 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         }
         await query.answer()
         await query.message.reply_text(
-            f"{title} для пресета <b>{esc(name)}</b>\n\n"
-            f"Сейчас: <code>{esc(', '.join(current) or 'пусто')}</code>\n\n"
-            f"Отправьте новый список через запятую (пример: <code>{example}</code>).\n"
-            f"Чтобы очистить список, отправьте <code>-</code>.",
+            f"{title} for preset <b>{esc(name)}</b>\n\n"
+            f"Current: <code>{esc(', '.join(current) or 'empty')}</code>\n\n"
+            f"Send a comma-separated list (example: <code>{example}</code>).\n"
+            f"Send <code>-</code> to clear the list.",
             parse_mode=ParseMode.HTML,
             reply_markup=InlineKeyboardMarkup(
-                [[InlineKeyboardButton(text="❌ Отмена", callback_data="ed_cancel")]]
+                [[InlineKeyboardButton(text="❌ Cancel", callback_data="ed_cancel")]]
             ),
         )
         return
@@ -835,14 +835,14 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         _, flag, name = data.split(":", 2)
         preset = cfg.get_preset(name)
         if not preset:
-            await query.answer("Пресет не найден", show_alert=True)
+            await query.answer("Preset not found", show_alert=True)
             return
         if flag == "rem":
             preset.remote_only = not preset.remote_only
-            await query.answer(f"Remote only: {'Да' if preset.remote_only else 'Нет'}")
+            await query.answer(f"Remote only: {'Yes' if preset.remote_only else 'No'}")
         elif flag == "new":
             preset.only_new = not preset.only_new
-            await query.answer(f"Только новые: {'Да' if preset.only_new else 'Нет'}")
+            await query.answer(f"Only new: {'Yes' if preset.only_new else 'No'}")
         cfg.save_preset(preset)
         text, kb = render_preset_editor(preset)
         await _safe_edit(query, text, kb)
@@ -853,7 +853,7 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         name = data.split(":", 1)[1]
         preset = cfg.get_preset(name)
         if not preset:
-            await query.answer("Пресет не найден", show_alert=True)
+            await query.answer("Preset not found", show_alert=True)
             return
         await query.answer()
         text, kb = render_sources_editor(preset)
@@ -865,19 +865,18 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         _, idx_str, name = data.split(":", 2)
         preset = cfg.get_preset(name)
         if not preset:
-            await query.answer("Пресет не найден", show_alert=True)
+            await query.answer("Preset not found", show_alert=True)
             return
         idx = int(idx_str)
         if 0 <= idx < len(DEFAULT_SOURCES):
             src = DEFAULT_SOURCES[idx]
             if src in preset.sources:
                 preset.sources = [s for s in preset.sources if s != src]
-                await query.answer(f"Отключено: {src}")
+                await query.answer(f"Disabled: {src}")
             else:
                 preset.sources.append(src)
-                # Keep canonical ordering
                 preset.sources = [s for s in DEFAULT_SOURCES if s in preset.sources]
-                await query.answer(f"Включено: {src}")
+                await query.answer(f"Enabled: {src}")
             cfg.save_preset(preset)
             text, kb = render_sources_editor(preset)
             await _safe_edit(query, text, kb)
@@ -888,14 +887,14 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         cmd_key, name = data.split(":", 1)
         preset = cfg.get_preset(name)
         if not preset:
-            await query.answer("Пресет не найден", show_alert=True)
+            await query.answer("Preset not found", show_alert=True)
             return
         if cmd_key == "es_all":
             preset.sources = list(DEFAULT_SOURCES)
-            await query.answer("Включены все источники")
+            await query.answer("All sources enabled")
         else:
             preset.sources = list(ATS_ONLY_SOURCES)
-            await query.answer("Выбраны только корп/ATS источники")
+            await query.answer("Selected Corp/ATS sources only")
         cfg.save_preset(preset)
         text, kb = render_sources_editor(preset)
         await _safe_edit(query, text, kb)
@@ -905,22 +904,22 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     if data.startswith("ed_del:"):
         name = data.split(":", 1)[1]
         if not cfg.get_preset(name):
-            await query.answer("Пресет не найден", show_alert=True)
+            await query.answer("Preset not found", show_alert=True)
             return
         await query.answer()
         kb = InlineKeyboardMarkup(
             [
                 [
                     InlineKeyboardButton(
-                        text=f"🗑 Да, удалить {name}", callback_data=f"ed_del_ok:{name}"
+                        text=f"🗑 Yes, delete {name}", callback_data=f"ed_del_ok:{name}"
                     ),
-                    InlineKeyboardButton(text="⬅️ Отмена", callback_data=f"ed:{name}"),
+                    InlineKeyboardButton(text="⬅️ Cancel", callback_data=f"ed:{name}"),
                 ]
             ]
         )
         await _safe_edit(
             query,
-            f"⚠️ Точно удалить пресет <b>{esc(name)}</b>?",
+            f"⚠️ Are you sure you want to delete preset <b>{esc(name)}</b>?",
             kb,
         )
         return
@@ -928,7 +927,7 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     if data.startswith("ed_del_ok:"):
         name = data.split(":", 1)[1]
         cfg.delete_preset(name)
-        await query.answer(f"Удалён: {name}")
+        await query.answer(f"Deleted: {name}")
         text, kb = render_presets_overview()
         await _safe_edit(query, text, kb)
         return
@@ -955,7 +954,7 @@ async def handle_text_input(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         preset = cfg.get_preset(name)
         context.user_data.pop("pending_edit", None)
         if not preset:
-            await update.message.reply_text("❌ Пресет не найден.")
+            await update.message.reply_text("❌ Preset not found.")
             return
         values = _parse_list_input(raw_text)
         if field == "kw":
@@ -967,7 +966,7 @@ async def handle_text_input(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         cfg.save_preset(preset)
         text, kb = render_preset_editor(preset)
         await update.message.reply_text(
-            f"✅ Сохранено!\n\n{text}", parse_mode=ParseMode.HTML, reply_markup=kb
+            f"✅ Saved!\n\n{text}", parse_mode=ParseMode.HTML, reply_markup=kb
         )
         return
 
@@ -975,12 +974,12 @@ async def handle_text_input(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         name = _sanitize_preset_name(raw_text)
         if not name:
             await update.message.reply_text(
-                "⚠️ Имя должно содержать буквы или цифры. Попробуйте ещё раз или нажмите /cancel."
+                "⚠️ Name must contain letters or digits (a-z, 0-9, _, -). Try again or send /cancel."
             )
             return
         if cfg.get_preset(name):
             await update.message.reply_text(
-                f"⚠️ Пресет <code>{esc(name)}</code> уже существует. Введите другое имя или /cancel.",
+                f"⚠️ Preset <code>{esc(name)}</code> already exists. Enter another name or /cancel.",
                 parse_mode=ParseMode.HTML,
             )
             return
@@ -989,7 +988,7 @@ async def handle_text_input(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         cfg.save_preset(new_preset)
         text, kb = render_preset_editor(new_preset)
         await update.message.reply_text(
-            f"✅ Пресет <b>{esc(name)}</b> создан! Настройте параметры ниже:\n\n{text}",
+            f"✅ Preset <b>{esc(name)}</b> created! Configure it below:\n\n{text}",
             parse_mode=ParseMode.HTML,
             reply_markup=kb,
         )
@@ -1001,18 +1000,18 @@ async def handle_text_input(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         new_name = _sanitize_preset_name(raw_text)
         if not new_name:
             await update.message.reply_text(
-                "⚠️ Имя должно содержать буквы или цифры. Попробуйте ещё раз или /cancel."
+                "⚠️ Name must contain letters or digits (a-z, 0-9, _, -). Try again or send /cancel."
             )
             return
         if cfg.get_preset(new_name):
             await update.message.reply_text(
-                f"⚠️ Пресет <code>{esc(new_name)}</code> уже существует. Введите другое имя или /cancel.",
+                f"⚠️ Preset <code>{esc(new_name)}</code> already exists. Enter another name or /cancel.",
                 parse_mode=ParseMode.HTML,
             )
             return
         context.user_data.pop("pending_edit", None)
         if not src_preset:
-            await update.message.reply_text("❌ Исходный пресет не найден.")
+            await update.message.reply_text("❌ Source preset not found.")
             return
         cloned = SearchPreset(
             name=new_name,
@@ -1026,7 +1025,7 @@ async def handle_text_input(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         cfg.save_preset(cloned)
         text, kb = render_preset_editor(cloned)
         await update.message.reply_text(
-            f"✅ Скопировано в <b>{esc(new_name)}</b>!\n\n{text}",
+            f"✅ Cloned to <b>{esc(new_name)}</b>!\n\n{text}",
             parse_mode=ParseMode.HTML,
             reply_markup=kb,
         )
@@ -1039,20 +1038,20 @@ async def handle_document_upload(
     if not update.message or not update.message.document:
         return
     if not is_authorized(update.effective_user.id):
-        await update.message.reply_text("⛔ Доступ ограничен.")
+        await update.message.reply_text("⛔ Access denied.")
         return
 
     doc = update.message.document
     fname = (doc.file_name or "").lower()
     if not (fname.endswith(".yaml") or fname.endswith(".yml")):
         await update.message.reply_text(
-            "ℹ️ Для обновления настроек отправьте файл с расширением <code>.yaml</code> или <code>.yml</code> (получить текущий: /export_config).",
+            "ℹ️ To update config, send a <code>.yaml</code> or <code>.yml</code> file (download current one via /export_config).",
             parse_mode=ParseMode.HTML,
         )
         return
 
     if doc.file_size and doc.file_size > 1_000_000:
-        await update.message.reply_text("⚠️ Файл слишком большой (максимум 1 МБ).")
+        await update.message.reply_text("⚠️ File is too large (max 1 MB).")
         return
 
     tg_file = await doc.get_file()
@@ -1060,7 +1059,7 @@ async def handle_document_upload(
     try:
         raw_text = raw_bytes.decode("utf-8")
     except UnicodeDecodeError:
-        await update.message.reply_text("❌ Файл должен быть в кодировке UTF-8.")
+        await update.message.reply_text("❌ File must be UTF-8 encoded.")
         return
 
     ok, msg = cfg.validate_and_import_yaml(raw_text)
@@ -1072,7 +1071,7 @@ async def handle_document_upload(
         )
     else:
         await update.message.reply_text(
-            f"❌ <b>Конфиг не применён:</b>\n<code>{esc(msg)}</code>",
+            f"❌ <b>Config rejected:</b>\n<code>{esc(msg)}</code>",
             parse_mode=ParseMode.HTML,
         )
 
@@ -1081,8 +1080,8 @@ def main() -> None:
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     if not token or token == "your_bot_token_here":
         print(
-            "❌ Ошибка: Не задан TELEGRAM_BOT_TOKEN в файле .env!\n"
-            "Скопируйте .env.example в .env и вставьте ваш токен от @BotFather."
+            "❌ Error: TELEGRAM_BOT_TOKEN is not set in .env!\n"
+            "Copy .env.example to .env and add your bot token from @BotFather."
         )
         return
 

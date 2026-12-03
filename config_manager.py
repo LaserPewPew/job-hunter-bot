@@ -176,16 +176,16 @@ class ConfigManager:
         if provider not in SLUG_PROVIDERS:
             return (
                 False,
-                "Провайдер должен быть `workday`, `greenhouse`, `lever`, `smartrecruiters` или `ashby`.",
+                "Provider must be `workday`, `greenhouse`, `lever`, `smartrecruiters`, or `ashby`.",
             )
         data = self.load()
         companies = data.setdefault("companies", {})
         board_list = companies.setdefault(provider, [])
         if any(x.lower() == clean_slug.lower() for x in board_list):
-            return False, f"Компания `{clean_slug}` уже есть в списке `{provider}`."
+            return False, f"Company `{clean_slug}` is already in `{provider}`."
         board_list.append(clean_slug)
         self.save(data)
-        return True, f"Компания `{clean_slug}` добавлена в `{provider}`."
+        return True, f"Company `{clean_slug}` added to `{provider}`."
 
     def add_workday_company(self, entry: Dict[str, str]) -> Tuple[bool, str]:
         data = self.load()
@@ -198,13 +198,13 @@ class ConfigManager:
             ):
                 return (
                     False,
-                    f"Борд Workday `{entry['host']}/{entry['site']}` уже есть в списке ({existing.get('name')}).",
+                    f"Workday board `{entry['host']}/{entry['site']}` is already in the list ({existing.get('name')}).",
                 )
         wd_list.append(entry)
         self.save(data)
         return (
             True,
-            f"Workday-компания `{entry['name']}` ({entry['host']}/{entry['site']}) добавлена.",
+            f"Workday company `{entry['name']}` ({entry['host']}/{entry['site']}) added.",
         )
 
     def remove_company(self, provider: str, identifier: str) -> Tuple[bool, str]:
@@ -213,7 +213,7 @@ class ConfigManager:
         if provider not in ALL_COMPANY_PROVIDERS:
             return (
                 False,
-                "Провайдер должен быть `workday`, `greenhouse`, `lever`, `smartrecruiters` или `ashby`.",
+                "Provider must be `workday`, `greenhouse`, `lever`, `smartrecruiters`, or `ashby`.",
             )
         data = self.load()
         companies = data.setdefault("companies", {})
@@ -228,15 +228,15 @@ class ConfigManager:
                 ):
                     removed = board_list.pop(i)
                     self.save(data)
-                    return True, f"Workday-компания `{removed.get('name')}` удалена."
-            return False, f"Workday-компания `{identifier}` не найдена."
+                    return True, f"Workday company `{removed.get('name')}` removed."
+            return False, f"Workday company `{identifier}` not found."
 
         for i, slug in enumerate(board_list):
             if str(slug).lower() == ident_low:
                 removed = board_list.pop(i)
                 self.save(data)
-                return True, f"Компания `{removed}` удалена из `{provider}`."
-        return False, f"Компания `{identifier}` не найдена в списке `{provider}`."
+                return True, f"Company `{removed}` removed from `{provider}`."
+        return False, f"Company `{identifier}` not found in `{provider}`."
 
     def get_presets(self) -> Dict[str, SearchPreset]:
         data = self.load()
@@ -296,33 +296,33 @@ class ConfigManager:
         try:
             parsed = yaml.safe_load(raw_text)
         except yaml.YAMLError as e:
-            return False, f"Ошибка синтаксиса YAML:\n{e}"
+            return False, f"YAML syntax error:\n{e}"
 
         if not isinstance(parsed, dict):
-            return False, "Корень config.yaml должен быть YAML-словарём (mapping)."
+            return False, "Root of config.yaml must be a YAML mapping (dictionary)."
 
         if "presets" in parsed:
             if not isinstance(parsed["presets"], dict):
-                return False, "Поле `presets` должно быть словарём."
+                return False, "Field `presets` must be a mapping."
             for pname, pcfg in parsed["presets"].items():
                 if not isinstance(pcfg, dict):
-                    return False, f"Пресет `{pname}` должен быть словарём параметров."
+                    return False, f"Preset `{pname}` must be a mapping of parameters."
                 for list_key in ("keywords", "exclude", "locations", "sources"):
                     if list_key in pcfg and pcfg[list_key] is not None and not isinstance(pcfg[list_key], list):
-                        return False, f"В пресете `{pname}` поле `{list_key}` должно быть списком."
+                        return False, f"In preset `{pname}`, field `{list_key}` must be a list."
 
         if "companies" in parsed:
             if not isinstance(parsed["companies"], dict):
-                return False, "Поле `companies` должно быть словарём."
+                return False, "Field `companies` must be a mapping."
             wd_list = parsed["companies"].get("workday", [])
             if wd_list is not None:
                 if not isinstance(wd_list, list):
-                    return False, "Поле `companies.workday` должно быть списком."
+                    return False, "Field `companies.workday` must be a list."
                 for idx, item in enumerate(wd_list):
                     if not isinstance(item, dict) or not all(k in item for k in ("host", "tenant", "site")):
                         return (
                             False,
-                            f"Элемент #{idx + 1} в `companies.workday` должен содержать поля `host`, `tenant` и `site`.",
+                            f"Item #{idx + 1} in `companies.workday` must contain `host`, `tenant`, and `site`.",
                         )
 
         # Save backup of current config before overwriting
@@ -341,24 +341,24 @@ class ConfigManager:
 
         return (
             True,
-            f"Конфиг проверен и применён (предыдущий сохранён в config.yaml.bak).\n"
-            f"• Пресетов: {presets_cnt}\n"
-            f"• Компаний: Workday {wd_cnt}, Greenhouse {gh_cnt}, Lever {lv_cnt}, "
+            f"Config validated and applied (previous version saved to config.yaml.bak).\n"
+            f"• Presets: {presets_cnt}\n"
+            f"• Companies: Workday {wd_cnt}, Greenhouse {gh_cnt}, Lever {lv_cnt}, "
             f"SmartRecruiters {sr_cnt}, Ashby {ab_cnt}",
         )
 
     def restore_backup(self) -> Tuple[bool, str]:
         if not self.backup_path.exists():
-            return False, "Файл бэкапа `config.yaml.bak` не найден."
+            return False, "Backup file `config.yaml.bak` not found."
         backup_text = self.backup_path.read_text(encoding="utf-8")
         try:
             parsed = yaml.safe_load(backup_text)
             if not isinstance(parsed, dict):
-                return False, "Бэкап повреждён."
+                return False, "Backup file is corrupted."
         except yaml.YAMLError as e:
-            return False, f"Бэкап повреждён: {e}"
+            return False, f"Backup file is corrupted: {e}"
         self.path.write_text(backup_text, encoding="utf-8")
-        return True, "Предыдущий `config.yaml` восстановлен из `config.yaml.bak`."
+        return True, "Previous `config.yaml` restored from `config.yaml.bak`."
 
     def filter_and_mark_seen(
         self, jobs: List[JobItem], only_new: bool = False

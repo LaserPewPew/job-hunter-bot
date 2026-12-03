@@ -1,67 +1,111 @@
 # Global Job Hunter Telegram Bot 🌍
 
-Персональный универсальный Telegram-бот для сбора вакансий со всего мира по запросу.
-Никаких `.ru`-ресурсов: бот опрашивает напрямую **Workday (CXS JSON API)**, **Greenhouse**, **Lever**, **SmartRecruiters**, **Ashby**, **Startup.jobs**, **Remotive**, **Arbeitnow**, **RemoteOK** и **Himalayas**, фильтрует по ключевым словам, стоп-словам и локациям, помечает `is_new` / `first_seen_at`, убирает дубли между источниками и присылает в чат **сводку + готовый `.json`-файл**.
+A personal, role-agnostic Telegram bot that aggregates global and regional job postings on demand—without browser automation (no Playwright/Selenium).
 
-## Структура проекта
+It queries **12 sources** concurrently over HTTP/JSON APIs, filters by keywords, exclude words, and locations, deduplicates across sources, tracks previously seen jobs in SQLite (`is_new` & `first_seen_at`), and sends back a **summary + `.json` file** right in Telegram.
 
-* [`bot.py`](bot.py) — Telegram-бот (на базе `aiogram 3`), команды, кнопки и выгрузка `.json` в чат.
-* [`providers.py`](providers.py) — асинхронные коннекторы к Greenhouse, Lever, Startup.jobs, Remotive, Arbeitnow, RemoteOK и Himalayas + универсальный фильтр.
-* [`config.yaml`](config.yaml) — предзаполненный список компаний для Greenhouse и Lever, а также универсальные пресеты поиска (редактируется как вручную, так и командами прямо из Telegram).
-* [`config_manager.py`](config_manager.py) — чтение/сохранение `config.yaml` и локальная база `seen_jobs.db` (SQLite) для учёта уже просмотренных вакансий.
-* [`models.py`](models.py) — модели данных `JobItem` и `SearchPreset`.
-* [`cli_test.py`](cli_test.py) — скрипт для локальной проверки и выгрузки JSON из терминала без запуска Telegram.
+## Supported Sources
+
+### Direct ATS & Corporate Career APIs
+* **Workday (`workday`)** — direct queries to Workday's internal CXS JSON API (`POST /wday/cxs/<tenant>/<site>/jobs`) with pagination, relative date normalization, and URL auto-discovery (`/add_company workday <url>`).
+* **Microsoft (`microsoft`)** — Microsoft Careers PCSX JSON search API (`apply.careers.microsoft.com/api/pcsx/search`).
+* **Amazon / AWS (`amazon`)** — Amazon Jobs JSON API (`amazon.jobs/en/search.json`) with automatic country-code mapping.
+* **Greenhouse (`greenhouse`)** — public Greenhouse Boards JSON API (`boards-api.greenhouse.io`).
+* **Lever (`lever`)** — public Lever Postings JSON API (`api.lever.co`).
+* **SmartRecruiters (`smartrecruiters`)** — public SmartRecruiters Postings API (`api.smartrecruiters.com`) with country-code filtering.
+* **Ashby (`ashby`)** — public Ashby Job Board API (`api.ashbyhq.com`).
+
+### Global & Remote Job Boards
+* **Startup.jobs (`startup_jobs`)** — uses `curl_cffi` TLS impersonation with HTML parsing fallback.
+* **Remotive (`remotive`)** — remote tech jobs API.
+* **Arbeitnow (`arbeitnow`)** — European & remote job board API.
+* **RemoteOK (`remoteok`)** — global remote jobs JSON feed.
+* **Himalayas (`himalayas`)** — global remote jobs API.
 
 ---
 
-## Быстрый старт (за 2 минуты)
+## Project Structure
 
-### 1. Установите зависимости
+* [`bot.py`](bot.py) — Telegram bot (`python-telegram-bot`) with interactive preset editor, YAML upload/export, and JSON delivery.
+* [`providers.py`](providers.py) — async connectors for all 12 sources + filtering & Workday URL validator.
+* [`config.yaml`](config.yaml) — pre-populated company boards (Workday, Greenhouse, Lever, SmartRecruiters, Ashby) and search presets.
+* [`config_manager.py`](config_manager.py) — YAML config manager (with backup/validation), cross-source deduplication, and SQLite seen-jobs tracker (`seen_jobs.db`).
+* [`models.py`](models.py) — `JobItem` and `SearchPreset` dataclasses.
+* [`cli_test.py`](cli_test.py) — standalone CLI script to test aggregation and generate JSON output without Telegram.
+
+---
+
+## Quick Start
+
+### 1. Install dependencies
 ```powershell
+git clone https://github.com/LaserPewPew/job-hunter-bot.git
 cd job-hunter-bot
 python -m venv .venv
 .\.venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 2. Создайте `.env` с токеном бота
-1. Напишите в Telegram `@BotFather` -> `/newbot` и скопируйте токен.
-2. Скопируйте `.env.example` в `.env`:
+### 2. Configure `.env`
+1. Message `@BotFather` on Telegram → `/newbot` and copy your bot token.
+2. Copy `.env.example` to `.env`:
    ```powershell
    copy .env.example .env
    ```
-3. Вставьте ваш токен в `.env`:
+3. Set your token in `.env`:
    ```env
    TELEGRAM_BOT_TOKEN=123456789:ABCDEF...
    ALLOWED_USER_IDS=
    ```
-   *(Необязательно: чтобы бот отвечал только вам, отправьте ему `/id` после запуска и впишите ваш числовой ID в `ALLOWED_USER_IDS`)*.
+   *(Optional: send `/id` to the bot after starting it and put your numerical Telegram User ID into `ALLOWED_USER_IDS` to lock access to yourself.)*
 
-### 3. Запустите бота
+### 3. Run the bot
 ```powershell
 python bot.py
 ```
 
+### Optional: Run from CLI without Telegram
+```powershell
+python cli_test.py --preset czechia_corps --out output.json
+```
+
 ---
 
-## Команды в Telegram
+## Telegram Commands
 
-* `/start` или `/presets` — показать все пресеты с кнопками **🚀 запуска** и **✏️ интерактивной настройки** (плюс кнопки **➕ Новый пресет** и **📥 config.yaml**).
-* `/edit <preset_name>` — открыть интерактивный редактор пресета (ключевые слова, стоп-слова, локации, чекбоксы источников, `remote_only`, `only_new`, дублирование и удаление).
-* `/export_config` — скачать текущий `config.yaml` в чат. Чтобы применить правки, просто отправьте отредактированный `.yaml` файл обратно боту (предыдущая версия сохранится в `config.yaml.bak`).
-* `/restore_config` — откатить `config.yaml` из последнего бэкапа.
-* `/run <preset_name>` — запустить поиск по пресету (например, `/run czechia_corps` или `/run europe_reloc_or_remote`).
-* `/search` — разовый поиск с любыми параметрами на лету:
+### Search & Interactive Preset Editor
+* `/start` or `/presets` — list all presets with **🚀 Run** and **✏️ Edit** inline buttons (plus **➕ New preset** and **📥 config.yaml**).
+* `/edit <preset_name>` — open the interactive preset editor (keywords, exclude words, locations, source toggles, `remote_only`, `only_new`, clone, and delete).
+* `/run <preset_name>` — run search using a saved preset (e.g. `/run czechia_corps` or `/run remote_worldwide`).
+* `/search` — run a one-off ad-hoc search:
   ```text
   /search keywords="python, backend" exclude="senior, php" locations="remote, europe, prague" remote_only=true
   ```
-* `/set_preset` — создать новый или обновить существующий пресет прямо из чата (сохраняется в `config.yaml`):
+
+### Bulk Editing via YAML File
+* `/export_config` — download the current `config.yaml` in chat. Edit it in any editor and **upload the `.yaml` file back to the bot** to validate and apply changes (previous version is saved as `config.yaml.bak`).
+* `/restore_config` — roll back `config.yaml` from `config.yaml.bak`.
+
+### CLI-style Preset Commands
+* `/set_preset` — create or update a preset in one message:
   ```text
   /set_preset qa_auto keywords="qa, automation, playwright" exclude="manual, intern" locations="remote, czech, europe" remote_only=false only_new=true
   ```
-* `/del_preset <name>` — удалить пресет.
-* `/companies` — посмотреть текущий список компаний (**Workday**, **Greenhouse**, **Lever**, **SmartRecruiters**, **Ashby**).
-* `/add_company workday <url> [Имя]` — добавить Workday-портал по ссылке с автоматической проверкой CXS API (например, `/add_company workday https://redhat.wd5.myworkdayjobs.com/en-US/Jobs Red Hat`).
-* `/add_company greenhouse|lever|smartrecruiters|ashby <slug>` — добавить компанию в мониторинг.
-* `/remove_company workday|greenhouse|... <имя_или_slug>` — удалить компанию из списка.
-* `/clear_seen` — очистить SQLite-историю просмотренных вакансий.
+* `/del_preset <name>` — delete a preset.
+
+### Managing Company Boards
+* `/companies` — view all tracked companies across Workday, Greenhouse, Lever, SmartRecruiters, and Ashby.
+* `/add_company workday <url> [Name]` — add a Workday board by URL with automatic CXS API verification (e.g. `/add_company workday https://redhat.wd5.myworkdayjobs.com/en-US/Jobs Red Hat`).
+* `/add_company greenhouse|lever|smartrecruiters|ashby <slug>` — add a company slug.
+* `/remove_company workday|greenhouse|... <name_or_slug>` — remove a company.
+
+### Utilities
+* `/clear_seen` — reset the SQLite seen-jobs history.
+* `/cancel` — cancel the current text input prompt.
+* `/id` — print your Telegram User ID.
+
+---
+
+## License
+
+[MIT](LICENSE)

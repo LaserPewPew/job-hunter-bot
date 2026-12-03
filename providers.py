@@ -163,11 +163,11 @@ async def validate_workday_board(entry: Dict[str, str]) -> Tuple[bool, Dict[str,
                         "tenant": tenant,
                         "site": site,
                     }
-                    return True, resolved, total, f"OK ({total} вакансий)"
+                    return True, resolved, total, f"OK ({total} open jobs)"
             except Exception:
                 continue
 
-    return False, entry, 0, f"Не удалось достучаться до Workday CXS API на {host} (проверены site: {', '.join(tried[:5])})."
+    return False, entry, 0, f"Could not reach Workday CXS API on {host} (tried sites: {', '.join(tried[:5])})."
 
 
 async def fetch_workday_company(
