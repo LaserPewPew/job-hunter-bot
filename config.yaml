@@ -1,0 +1,244 @@
+# =====================================================================
+# Global Job Hunter Bot Configuration
+# You can edit this file directly or use Telegram bot commands!
+# =====================================================================
+
+default_preset: "default"
+
+# Enabled job sources by default:
+# workday, microsoft, amazon, greenhouse, lever, smartrecruiters, ashby,
+# startup_jobs, remotive, arbeitnow, remoteok, himalayas
+enabled_sources:
+  - workday
+  - microsoft
+  - amazon
+  - greenhouse
+  - lever
+  - smartrecruiters
+  - ashby
+  - startup_jobs
+  - remotive
+  - arbeitnow
+  - remoteok
+  - himalayas
+
+# Pre-populated company boards for direct ATS querying.
+# Manage from Telegram via:
+#   /companies
+#   /add_company workday https://redhat.wd5.myworkdayjobs.com/en-US/Jobs
+#   /add_company greenhouse <slug>
+#   /add_company lever <slug>
+#   /add_company smartrecruiters <slug>
+#   /add_company ashby <slug>
+#   /remove_company <provider> <slug_or_name>
+companies:
+  workday:
+    - name: PwC
+      host: pwc.wd3.myworkdayjobs.com
+      tenant: pwc
+      site: Global_Experienced_Careers
+    - name: Accenture
+      host: accenture.wd103.myworkdayjobs.com
+      tenant: accenture
+      site: AccentureCareers
+    - name: Broadcom
+      host: broadcom.wd1.myworkdayjobs.com
+      tenant: broadcom
+      site: External_Career
+    - name: Red Hat
+      host: redhat.wd5.myworkdayjobs.com
+      tenant: redhat
+      site: Jobs
+    - name: HPE
+      host: hpe.wd5.myworkdayjobs.com
+      tenant: hpe
+      site: Jobsathpe
+    - name: DXC Technology
+      host: dxctechnology.wd1.myworkdayjobs.com
+      tenant: dxctechnology
+      site: DXCJobs
+    - name: Thermo Fisher
+      host: thermofisher.wd5.myworkdayjobs.com
+      tenant: thermofisher
+      site: ThermoFisherCareers
+    - name: Rockwell Automation
+      host: rockwellautomation.wd1.myworkdayjobs.com
+      tenant: rockwellautomation
+      site: External_Rockwell_Automation
+    - name: GE Aerospace
+      host: geaerospace.wd5.myworkdayjobs.com
+      tenant: geaerospace
+      site: GE_ExternalSite
+    - name: MSD
+      host: msd.wd5.myworkdayjobs.com
+      tenant: msd
+      site: SearchJobs
+    - name: Johnson & Johnson
+      host: jj.wd5.myworkdayjobs.com
+      tenant: jj
+      site: JJ
+    - name: Novartis
+      host: novartis.wd3.myworkdayjobs.com
+      tenant: novartis
+      site: Novartis_Careers
+    - name: Sanofi
+      host: sanofi.wd3.myworkdayjobs.com
+      tenant: sanofi
+      site: SanofiCareers
+    - name: Roche
+      host: roche.wd3.myworkdayjobs.com
+      tenant: roche
+      site: roche-ext
+    - name: Edwards Lifesciences
+      host: edwards.wd5.myworkdayjobs.com
+      tenant: edwards
+      site: EdwardsCareers
+
+  greenhouse:
+    # Czechia / EMEA tech & R&D
+    - jetbrains
+    - purestorage
+    - databricks
+    - mewssystems
+    - veeamsoftware
+    - gitlab
+    - datadog
+    # Global tech
+    - stripe
+    - cloudflare
+    - discord
+    - figma
+    - coinbase
+    - vercel
+    - anthropic
+    - scaleai
+    - airbnb
+    - pinterest
+    - dropbox
+    - twilio
+    - duolingo
+    - robinhood
+
+  lever:
+    - spotify
+    - palantir
+    - pipedrive
+    - outreach
+    - zoox
+    - ro
+    - shieldai
+
+  smartrecruiters:
+    - ServiceNow
+    - BoschGroup
+    - Continental
+
+  ashby:
+    - apify
+    - snowflake
+    - linear
+    - notion
+
+# Search Presets (universal, role-agnostic).
+# Switch or run presets in Telegram via:
+#   /presets
+#   /run <preset_name>
+#   /set_preset <name> keywords="..." exclude="..." locations="..." remote_only=true
+presets:
+  czechia_corps:
+    keywords:
+      - engineer
+      - developer
+      - data
+      - analyst
+      - software
+      - python
+    exclude:
+      - intern
+      - working student
+    locations:
+      - prague
+      - brno
+      - czech
+      - czechia
+      - praha
+    remote_only: false
+    sources:
+      - workday
+      - microsoft
+      - amazon
+      - greenhouse
+      - lever
+      - smartrecruiters
+      - ashby
+      - arbeitnow
+    only_new: false
+
+  default:
+    keywords:
+      - python
+      - backend
+    exclude:
+      - intern
+      - unpaid
+      - php
+    locations: []
+    remote_only: false
+    only_new: false
+
+  remote_worldwide:
+    keywords:
+      - engineer
+      - developer
+    exclude:
+      - "us only"
+      - "u.s. only"
+      - "united states only"
+      - clearance
+    locations:
+      - remote
+      - anywhere
+      - worldwide
+      - global
+      - emea
+      - europe
+    remote_only: true
+    only_new: false
+
+  europe_reloc_or_remote:
+    keywords:
+      - software
+      - backend
+      - fullstack
+      - data
+    exclude:
+      - intern
+      - junior
+    locations:
+      - czech
+      - prague
+      - brno
+      - europe
+      - emea
+      - eu
+      - germany
+      - netherlands
+      - remote
+    remote_only: false
+    only_new: false
+
+  product_and_design:
+    keywords:
+      - product manager
+      - product designer
+      - ux
+    exclude:
+      - intern
+    locations:
+      - remote
+      - europe
+      - emea
+      - prague
+      - czech
+    remote_only: false
+    only_new: false

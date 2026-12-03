@@ -1,0 +1,26 @@
+# Secrets & local config
+.env
+config.yaml.bak
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local databases & sample outputs
+*.db
+*.sqlite
+*.sqlite3
+sample_*.json
+jobs_*.json
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
